@@ -22,6 +22,7 @@ _internet_snapshot: tuple[float, bool] | None = None
 INTERNET_PROBE_ADDRESS = ("8.8.8.8", 53)
 INTERNET_PROBE_TIMEOUT = 1.0
 INTERNET_STATE_MAX_AGE = 60.0
+INTERNET_FAILURE_MAX_AGE = 10.0
 
 
 def wired_interfaces(names=None) -> list[str]:
@@ -70,18 +71,20 @@ def network_state(max_age: float = 0.0) -> NetworkState:
         return state
 
 
-def internet_reachable(max_age: float = INTERNET_STATE_MAX_AGE) -> bool:
-    """Return whether Google Public DNS accepts a TCP connection, with caching."""
+def internet_reachable(
+    max_age: float = INTERNET_STATE_MAX_AGE,
+    failure_max_age: float = INTERNET_FAILURE_MAX_AGE,
+) -> bool:
+    """Return whether Google Public DNS is reachable, retrying failures sooner."""
     global _internet_snapshot
 
     with _internet_lock:
         now = time.monotonic()
-        if (
-            max_age > 0
-            and _internet_snapshot
-            and now - _internet_snapshot[0] <= max_age
-        ):
-            return _internet_snapshot[1]
+        if _internet_snapshot:
+            cached_at, cached_state = _internet_snapshot
+            cache_age = max_age if cached_state else failure_max_age
+            if cache_age > 0 and now - cached_at <= cache_age:
+                return cached_state
         try:
             connection = socket.create_connection(
                 INTERNET_PROBE_ADDRESS, timeout=INTERNET_PROBE_TIMEOUT

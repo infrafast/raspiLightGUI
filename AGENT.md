@@ -340,9 +340,11 @@ and update the user-visible behaviour in `README.md` at the same time.
   probe, emit two 150 ms blue pulses and leave blue off for the rest of the
   phase.
 - Probe Internet with a TCP connection to Google Public DNS at `8.8.8.8:53`, a
-  one-second timeout, and a 60-second shared cache. Do not resolve a hostname or
-  probe once per LED phase. Include probe time within the current 1.5-second LED
-  phase so a timeout does not alter the heartbeat cadence. Treat this as
+  one-second timeout, a 60-second positive cache, and a 10-second negative
+  cache. The first probe must run immediately once wired IPv4 is available;
+  retry a startup or outage failure sooner without probing once per LED phase.
+  Do not resolve a hostname. Include probe time within the current 1.5-second
+  LED phase so a timeout does not alter the heartbeat cadence. Treat this as
   reachability of the reference target, not proof that every Internet service
   is available.
 - QLC+: `AUTO` or `MANUAL` is solid green; every other state blinks green.
