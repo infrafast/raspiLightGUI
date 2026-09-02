@@ -266,6 +266,12 @@ and update the user-visible behaviour in `README.md` at the same time.
   advanced commands out of the user README unless they become necessary for
   normal operation.
 - Button GPIO uses edge callbacks and internal pull-ups, not a polling loop.
+- The Select button emits a normal event on release for presses shorter than
+  1.5 seconds. Its one-shot hold callback emits `rotate`; never allow the same
+  physical press to emit both events. Rotation is session-only, affects the
+  OLED framebuffer rather than navigation direction, and is handled globally,
+  including inside confirmation dialogs. A hold that wakes a sleeping display
+  must only wake it.
 - Long OLED lines may use fitted proportional fonts, but line baselines and
   vertical spacing must remain fixed. Console lines are truncated with `...`.
 - Content begins two pixels below the title layout while the title position is

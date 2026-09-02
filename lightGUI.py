@@ -250,12 +250,22 @@ class DashboardPresenter:
         self.item_index = (self.item_index + offset) % len(self.action_menu.items)
         self.render()
 
+    def rotate_display(self):
+        """Toggle OLED orientation and give short feedback without changing state."""
+        rotated = self.view.rotate()
+        orientation = "180 degrees" if rotated else "Normal"
+        self.display("DISPLAY", [orientation])
+        time.sleep(1)
+        self.input.discard_events()
+
     def confirm(self, label: str) -> bool:
         choice = 0
         while not self.stop_requested:
             self.display("CONFIRM", [label[:20], "Cancel", "Confirm"], choice + 1)
             event = self.input.next_event()
-            if event in ("down", "up"):
+            if event == "rotate":
+                self.rotate_display()
+            elif event in ("down", "up"):
                 choice = 1 - choice
             elif event == "select":
                 return choice == 1
@@ -350,6 +360,9 @@ class DashboardPresenter:
                 self.move_action(1) if self.action_mode else self.move_screen(1)
             elif event == "up":
                 self.move_action(-1) if self.action_mode else self.move_screen(-1)
+            elif event == "rotate":
+                self.rotate_display()
+                self.render()
             elif event == "select" and isinstance(self.screen, ActionScreen):
                 if self.action_mode:
                     self.run_action()

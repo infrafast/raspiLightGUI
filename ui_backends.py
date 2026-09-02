@@ -36,6 +36,7 @@ class OledView:
         self.title_fonts, self.body_fonts = self._load_fonts(ImageFont)
         self.last_frame = None
         self.sleeping = False
+        self.rotated = False
 
     @staticmethod
     def _load_fonts(image_font):
@@ -106,9 +107,16 @@ class OledView:
             y = 14 + index * 10
             self.draw.text((0, y), prefix, font=body_font, fill=255)
             self.draw.text((8, y), text, font=body_font, fill=255)
-        self.oled.image(self.image)
+        output = self.image.rotate(180) if self.rotated else self.image
+        self.oled.image(output)
         self.oled.show()
         self.last_frame = frame
+
+    def rotate(self) -> bool:
+        """Toggle the physical OLED orientation and force the next frame."""
+        self.rotated = not self.rotated
+        self.last_frame = None
+        return self.rotated
 
     def sleep(self) -> bool:
         if not self.sleeping:
@@ -175,6 +183,9 @@ class ConsoleView:
     def wake(self):
         pass
 
+    def rotate(self) -> bool:
+        return False
+
 
 class KeyboardInput:
     """Blocking terminal keyboard adapter for interactive simulation."""
@@ -236,6 +247,9 @@ class HeadlessView:
 
     def close(self):
         pass
+
+    def rotate(self) -> bool:
+        return False
 
 
 class HeadlessInput:

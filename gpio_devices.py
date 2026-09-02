@@ -16,6 +16,7 @@ BUTTON_SELECT_GPIO = 6  # Physical pin 31
 BUTTON_UP_GPIO = 5      # Physical pin 29
 BLUE_LED_GPIO = 27      # Physical pin 13
 GREEN_LED_GPIO = 22     # Physical pin 15
+SELECT_HOLD_SECONDS = 1.5
 
 
 class GpioInput:
@@ -26,13 +27,38 @@ class GpioInput:
         self.wake = Event()
         self.buttons = (
             self._make_button(BUTTON_DOWN_GPIO, "down"),
-            self._make_button(BUTTON_SELECT_GPIO, "select"),
+            self._make_select_button(),
             self._make_button(BUTTON_UP_GPIO, "up"),
         )
 
     def _make_button(self, gpio: int, event_name: str):
         button = Button(gpio, pull_up=True, bounce_time=0.05)
         button.when_pressed = lambda: self._push(event_name)
+        return button
+
+    def _make_select_button(self):
+        """Emit either Select on release or Rotate after a sustained press."""
+        button = Button(
+            BUTTON_SELECT_GPIO,
+            pull_up=True,
+            bounce_time=0.05,
+            hold_time=SELECT_HOLD_SECONDS,
+            hold_repeat=False,
+        )
+        hold_triggered = Event()
+
+        def held():
+            hold_triggered.set()
+            self._push("rotate")
+
+        def released():
+            if hold_triggered.is_set():
+                hold_triggered.clear()
+            else:
+                self._push("select")
+
+        button.when_held = held
+        button.when_released = released
         return button
 
     def _push(self, event_name: str):

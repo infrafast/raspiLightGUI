@@ -179,6 +179,7 @@ Navigation is identical in both modes:
 | Previous page or item | Up / Next | Left or Up |
 | Next page or item | Down / Back | Right or Down |
 | Select / confirm | OK | Enter |
+| Rotate OLED 180 degrees | Hold OK for 1.5 seconds | — |
 | Quit local simulation | — | `q` |
 
 On information pages:
@@ -198,8 +199,13 @@ In the action list:
 - `Back` inside a service submenu: return to the main `SYSTEM` menu;
 - select `Back` and press OK to leave the menu and return to screen navigation.
 
-The action list remains active until `Back` is confirmed. `Back` is selected by
-default whenever the menu is entered.
+The action list remains active until `Back` is confirmed. The first item is
+selected whenever a menu is entered.
+
+Holding the physical OK button for 1.5 seconds rotates the OLED by 180 degrees
+from any screen, without activating the selected item. The selected orientation
+lasts until the application restarts. The first press while the OLED is asleep
+only wakes it, even when held.
 
 The OLED sleeps after five minutes without input. The first button press wakes
 it without navigating or executing an action.
