@@ -1,16 +1,18 @@
 """Low-overhead RGB LED monitor for Ethernet and the configured primary service."""
 
 from threading import Event, Thread
+import time
 from typing import Callable
 
 from gpio_devices import LedChannels
 from managed_services import PRIMARY_SERVICE_KEY
 from system_info import managed_service_states
-from system_monitor import network_state
+from system_monitor import internet_reachable, network_state
 
 
 PHASE_DURATION = 1.5
 BLINK_INTERVAL = 0.25
+PULSE_INTERVAL = 0.15
 
 
 def primary_service_running() -> bool:
@@ -26,10 +28,12 @@ class StatusLedController:
         on_failure: Callable[[Exception], None] | None = None,
         channels=None,
         network_probe=network_state,
+        internet_probe=internet_reachable,
         service_probe=primary_service_running,
     ):
         self.channels = channels if channels is not None else LedChannels()
         self.network_probe = network_probe
+        self.internet_probe = internet_probe
         self.service_probe = service_probe
         self.stop_event = Event()
         self.on_failure = on_failure
@@ -59,17 +63,46 @@ class StatusLedController:
             elapsed += step
         led.off()
 
+    def _double_pulse(self, led, duration: float):
+        """Emit two short pulses and remain off for the rest of the phase."""
+        elapsed = 0.0
+        for _pulse in range(2):
+            step = min(PULSE_INTERVAL, max(0.0, duration - elapsed))
+            if step <= 0:
+                break
+            led.on()
+            if self._wait(step):
+                led.off()
+                return
+            elapsed += step
+            led.off()
+            step = min(PULSE_INTERVAL, max(0.0, duration - elapsed))
+            if step <= 0:
+                break
+            if self._wait(step):
+                return
+            elapsed += step
+        self._wait(max(0.0, duration - elapsed))
+
     def _network_phase(self):
+        phase_started = time.monotonic()
+
+        def remaining():
+            return max(0.0, PHASE_DURATION - (time.monotonic() - phase_started))
+
         self.channels.all_off()
         state = self.network_probe()
         if not state.link_up:
-            self._wait(PHASE_DURATION)
+            self._wait(remaining())
         elif state.ipv4:
-            self.channels.blue.on()
-            self._wait(PHASE_DURATION)
-            self.channels.blue.off()
+            if self.internet_probe():
+                self.channels.blue.on()
+                self._wait(remaining())
+                self.channels.blue.off()
+            else:
+                self._double_pulse(self.channels.blue, remaining())
         else:
-            self._blink(self.channels.blue, PHASE_DURATION)
+            self._blink(self.channels.blue, remaining())
 
     def _application_phase(self):
         self.channels.all_off()

@@ -135,15 +135,19 @@ heartbeat:
 
 | Check | Result | LED behaviour |
 |---|---|---|
-| Ethernet | Link and IPv4 address | Solid blue, appearing magenta with red |
+| Ethernet | Internet reachable | Solid blue, appearing magenta with red |
+| Ethernet | IPv4 but Internet unreachable | Two short blue/magenta pulses |
 | Ethernet | Link without IPv4 | Blinking blue/magenta |
 | Ethernet | No link | Blue off; red only |
 | Primary service | Running | Solid green, appearing yellow with red |
 | Primary service | Not running | Blinking green/yellow |
 
-Each Ethernet and primary-service phase lasts about 1.5 seconds. Blink states
-alternate every 250 ms. In the included rack profile, the primary service is
-QLC+. The LED continues working when the OLED is disconnected or asleep.
+Each Ethernet and primary-service phase lasts about 1.5 seconds. Internet
+availability is checked approximately once per minute against Google Public
+DNS at `8.8.8.8`; this does not verify that every Internet service is reachable.
+Blink states alternate every 250 ms. In the included rack profile, the primary
+service is QLC+. The LED continues working when the OLED is disconnected or
+asleep.
 
 ## Wiring
 

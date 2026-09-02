@@ -52,8 +52,9 @@
   buttons; the GPIO LED remains real.
 - The LED must continue operating when the OLED is absent. In that case the
   control panel uses a headless backend and must not perform invisible OLED probes.
-- The LED monitor checks only wired Ethernet and QLC+. It must not monitor
-  Oculizer, Live Stage Assistant, or future systemd services.
+- The LED monitor checks only wired Ethernet, Internet reachability, and QLC+.
+  It must not monitor Oculizer, Live Stage Assistant, or future systemd
+  services.
 - Do not add command-line modes for forcing or testing individual LED channels.
 - The installer assumes a fresh system. Do not add migration, detection, or
   shutdown logic for an old `lsa-status-led.service`.
@@ -334,8 +335,16 @@ and update the user-visible behaviour in `README.md` at the same time.
 - Alternate an approximately 1.5-second Ethernet phase with an approximately
   1.5-second QLC+ phase.
 - Blink states use 250 ms on and 250 ms off.
-- Ethernet: link plus IPv4 is solid blue; link without IPv4 blinks blue; no link
-  leaves blue off.
+- Ethernet: no link leaves blue off; link without IPv4 blinks blue; IPv4 with a
+  successful Internet probe is solid blue. With IPv4 but a failed Internet
+  probe, emit two 150 ms blue pulses and leave blue off for the rest of the
+  phase.
+- Probe Internet with a TCP connection to Google Public DNS at `8.8.8.8:53`, a
+  one-second timeout, and a 60-second shared cache. Do not resolve a hostname or
+  probe once per LED phase. Include probe time within the current 1.5-second LED
+  phase so a timeout does not alter the heartbeat cadence. Treat this as
+  reachability of the reference target, not proof that every Internet service
+  is available.
 - QLC+: `AUTO` or `MANUAL` is solid green; every other state blinks green.
 - Waits must remain interruptible. Always turn software channels off and close
   GPIO devices on process exit or worker failure.
