@@ -136,7 +136,7 @@ heartbeat:
 | Check | Result | LED behaviour |
 |---|---|---|
 | Ethernet | Internet reachable | Solid blue, appearing magenta with red |
-| Ethernet | IPv4 but Internet unreachable | Two short blue/magenta pulses |
+| Ethernet | IPv4 but Internet unreachable | Magenta with two short red pulses |
 | Ethernet | Link without IPv4 | Blinking blue/magenta |
 | Ethernet | No link | Blue off; red only |
 | Primary service | Running | Solid green, appearing yellow with red |

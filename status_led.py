@@ -63,26 +63,28 @@ class StatusLedController:
             elapsed += step
         led.off()
 
-    def _double_pulse(self, led, duration: float):
-        """Emit two short pulses and remain off for the rest of the phase."""
+    def _double_red_pulse(self, led, duration: float):
+        """Keep magenta dominant, briefly dropping blue for two red pulses."""
         elapsed = 0.0
+        led.on()
         for _pulse in range(2):
             step = min(PULSE_INTERVAL, max(0.0, duration - elapsed))
             if step <= 0:
                 break
-            led.on()
+            led.off()
             if self._wait(step):
-                led.off()
                 return
             elapsed += step
-            led.off()
+            led.on()
             step = min(PULSE_INTERVAL, max(0.0, duration - elapsed))
             if step <= 0:
                 break
             if self._wait(step):
+                led.off()
                 return
             elapsed += step
         self._wait(max(0.0, duration - elapsed))
+        led.off()
 
     def _network_phase(self):
         phase_started = time.monotonic()
@@ -100,7 +102,7 @@ class StatusLedController:
                 self._wait(remaining())
                 self.channels.blue.off()
             else:
-                self._double_pulse(self.channels.blue, remaining())
+                self._double_red_pulse(self.channels.blue, remaining())
         else:
             self._blink(self.channels.blue, remaining())
 

@@ -337,8 +337,8 @@ and update the user-visible behaviour in `README.md` at the same time.
 - Blink states use 250 ms on and 250 ms off.
 - Ethernet: no link leaves blue off; link without IPv4 blinks blue; IPv4 with a
   successful Internet probe is solid blue. With IPv4 but a failed Internet
-  probe, emit two 150 ms blue pulses and leave blue off for the rest of the
-  phase.
+  probe, keep blue on except for two 150 ms gaps. Because red is permanently
+  powered, this produces a predominantly magenta phase with two red pulses.
 - Probe Internet with a TCP connection to Google Public DNS at `8.8.8.8:53`, a
   one-second timeout, a 60-second positive cache, and a 10-second negative
   cache. The first probe must run immediately once wired IPv4 is available;
