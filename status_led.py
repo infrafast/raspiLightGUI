@@ -5,8 +5,8 @@ import time
 from typing import Callable
 
 from gpio_devices import LedChannels
-from managed_services import PRIMARY_SERVICE_KEY
-from system_info import managed_service_states
+from managed_services import PRIMARY_SERVICE_KEY, SERVICES_BY_KEY
+from system_info import managed_service_state
 from system_monitor import internet_reachable, network_state
 
 
@@ -16,8 +16,9 @@ PULSE_INTERVAL = 0.15
 
 
 def primary_service_running() -> bool:
-    """Reuse the shared systemd snapshot used by the OLED service page."""
-    return managed_service_states()[PRIMARY_SERVICE_KEY].runtime == "UP"
+    """Refresh only the primary service in the shared OLED/systemd cache."""
+    service = SERVICES_BY_KEY[PRIMARY_SERVICE_KEY]
+    return managed_service_state(service).runtime == "UP"
 
 
 class StatusLedController:
@@ -84,7 +85,6 @@ class StatusLedController:
                 return
             elapsed += step
         self._wait(max(0.0, duration - elapsed))
-        led.off()
 
     def _network_phase(self):
         phase_started = time.monotonic()
@@ -100,21 +100,22 @@ class StatusLedController:
             if self.internet_probe():
                 self.channels.blue.on()
                 self._wait(remaining())
-                self.channels.blue.off()
             else:
                 self._double_red_pulse(self.channels.blue, remaining())
         else:
             self._blink(self.channels.blue, remaining())
 
     def _application_phase(self):
-        self.channels.all_off()
+        phase_started = time.monotonic()
         running = self.service_probe()
+        self.channels.all_off()
+        remaining = max(0.0, PHASE_DURATION - (time.monotonic() - phase_started))
         if running:
             self.channels.green.on()
-            self._wait(PHASE_DURATION)
+            self._wait(remaining)
             self.channels.green.off()
         else:
-            self._blink(self.channels.green, PHASE_DURATION)
+            self._blink(self.channels.green, remaining)
 
     def _run_guarded(self):
         try:

@@ -148,7 +148,8 @@ approximately once per minute against Google Public DNS at `8.8.8.8`. A failed
 check is retried after about 10 seconds so temporary startup conditions clear
 quickly. This does not verify that every Internet service is reachable. Blink
 states alternate every 250 ms. In the included rack profile, the primary service
-is QLC+. The LED continues working when the OLED is disconnected or asleep.
+is QLC+. Status refreshes preserve the heartbeat without inserting an extra red
+flash. The LED continues working when the OLED is disconnected or asleep.
 
 ## Wiring
 

@@ -21,7 +21,7 @@ TEMP_CRITICAL_C = 80.0
 SERVICE_RESTART_ALERT = 3
 SERVICE_STATE_MAX_AGE = 10.0
 _service_state_lock = Lock()
-_service_state_snapshot: tuple[float, dict[str, "ServiceStatus"]] | None = None
+_service_state_snapshot: dict[str, tuple[float, "ServiceStatus"]] = {}
 
 
 @dataclass(frozen=True)
@@ -218,34 +218,42 @@ def read_service_status(service) -> ServiceStatus:
     return _managed_service_info(service.unit)
 
 
+def managed_service_state(
+    service, max_age: float = SERVICE_STATE_MAX_AGE
+) -> ServiceStatus:
+    """Return one service state without refreshing unrelated services."""
+    with _service_state_lock:
+        now = time.monotonic()
+        cached = _service_state_snapshot.get(service.key)
+        if max_age > 0 and cached is not None and now - cached[0] <= max_age:
+            return cached[1]
+        status = _managed_service_info(service.unit)
+        _service_state_snapshot[service.key] = (time.monotonic(), status)
+        return status
+
+
 def managed_service_states(
     max_age: float = SERVICE_STATE_MAX_AGE,
 ) -> dict[str, ServiceStatus]:
-    """Return one shared, bounded-age snapshot of all managed services."""
-    global _service_state_snapshot
-
+    """Return bounded-age states, refreshing only stale declared services."""
     with _service_state_lock:
-        now = time.monotonic()
-        if (
-            max_age > 0
-            and _service_state_snapshot is not None
-            and now - _service_state_snapshot[0] <= max_age
-        ):
-            return dict(_service_state_snapshot[1])
-        states = {
-            service.key: _managed_service_info(service.unit)
-            for service in MANAGED_SERVICES
-        }
-        _service_state_snapshot = (now, states)
-        return dict(states)
+        states = {}
+        for service in MANAGED_SERVICES:
+            now = time.monotonic()
+            cached = _service_state_snapshot.get(service.key)
+            if max_age > 0 and cached is not None and now - cached[0] <= max_age:
+                status = cached[1]
+            else:
+                status = _managed_service_info(service.unit)
+                _service_state_snapshot[service.key] = (time.monotonic(), status)
+            states[service.key] = status
+        return states
 
 
 def invalidate_service_states():
     """Force the next service consumer to obtain a fresh snapshot."""
-    global _service_state_snapshot
-
     with _service_state_lock:
-        _service_state_snapshot = None
+        _service_state_snapshot.clear()
 
 
 def _service_line(label: str, status: ServiceStatus) -> str:

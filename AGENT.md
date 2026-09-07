@@ -324,8 +324,11 @@ and update the user-visible behaviour in `README.md` at the same time.
   returns to it; never restore stale service-state labels.
 - Show `R:n` only when the restart count is greater than one. A failed service
   or at least three restarts adds `/!\` to the screen title.
-- Network and managed-service snapshots may be reused for up to 10 seconds.
-  LED phases keep their visual cadence while consuming these shared snapshots.
+- Network and per-service snapshots may be reused for up to 10 seconds. The LED
+  refreshes only the primary service entry; a later SYSTEM refresh reuses it and
+  refreshes only the other stale entries. Invalidating service state clears all
+  entries. LED phases keep their visual cadence while consuming these shared
+  snapshots.
 
 ### LED
 
@@ -348,6 +351,9 @@ and update the user-visible behaviour in `README.md` at the same time.
   reachability of the reference target, not proof that every Internet service
   is available.
 - QLC+: `AUTO` or `MANUAL` is solid green; every other state blinks green.
+- Keep the final network colour active while probing the primary service, then
+  switch channels. Count probe time inside the 1.5-second application phase so
+  synchronous systemctl refreshes neither add a red gap nor lengthen the cycle.
 - Waits must remain interruptible. Always turn software channels off and close
   GPIO devices on process exit or worker failure.
 - A fatal LED worker error must stop the main loop so systemd can restart the
