@@ -16,9 +16,9 @@ PULSE_INTERVAL = 0.15
 
 
 def primary_service_running() -> bool:
-    """Refresh only the primary service in the shared OLED/systemd cache."""
+    """Read the primary service without taking the UI service-cache lock."""
     service = SERVICES_BY_KEY[PRIMARY_SERVICE_KEY]
-    return managed_service_state(service).runtime == "UP"
+    return managed_service_state(service, use_cache=False).runtime == "UP"
 
 
 class StatusLedController:

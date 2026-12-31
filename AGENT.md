@@ -324,11 +324,11 @@ and update the user-visible behaviour in `README.md` at the same time.
   returns to it; never restore stale service-state labels.
 - Show `R:n` only when the restart count is greater than one. A failed service
   or at least three restarts adds `/!\` to the screen title.
-- Network and per-service snapshots may be reused for up to 10 seconds. The LED
-  refreshes only the primary service entry; a later SYSTEM refresh reuses it and
-  refreshes only the other stale entries. Invalidating service state clears all
-  entries. LED phases keep their visual cadence while consuming these shared
-  snapshots.
+- The UI service-state cache may be reused for up to 10 seconds and is
+  protected by a lock while refreshed. The LED reads only the primary service
+  without using that cache or lock, so LED and UI systemd reads may overlap.
+  Invalidating service state clears the UI cache. LED phases keep their visual
+  cadence while consuming their independent primary-service reading.
 
 ### LED
 

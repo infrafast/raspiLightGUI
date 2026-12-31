@@ -219,9 +219,11 @@ def read_service_status(service) -> ServiceStatus:
 
 
 def managed_service_state(
-    service, max_age: float = SERVICE_STATE_MAX_AGE
+    service, max_age: float = SERVICE_STATE_MAX_AGE, *, use_cache: bool = True
 ) -> ServiceStatus:
     """Return one service state without refreshing unrelated services."""
+    if not use_cache:
+        return _managed_service_info(service.unit)
     with _service_state_lock:
         now = time.monotonic()
         cached = _service_state_snapshot.get(service.key)
